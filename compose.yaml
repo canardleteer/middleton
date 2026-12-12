@@ -45,7 +45,7 @@ services:
       target: claude-runtime
       args:
         <<: *build-common
-        CLAUDE_VERSION: ${CLAUDE_VERSION:-stable}
+        CLAUDE_VERSION: ${CLAUDE_VERSION:-2.1.346}
     user: "1000:1000"
     env_file:
       - path: .env.claude.token

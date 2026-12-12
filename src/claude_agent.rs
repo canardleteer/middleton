@@ -308,32 +308,38 @@ async fn query_with_control_handling(
         }
 
         if let ClaudeOutput::ControlRequest(req) = &output {
-            match &req.request {
-                ControlRequestPayload::CanUseTool(perm) => {
-                    let response = permission_response(
-                        perm,
-                        &req.request_id,
-                        profile,
-                        step,
-                        phase,
-                        write_prefix,
-                        run_log,
-                    )?;
-                    client
-                        .send_control_response(response)
-                        .await
-                        .context("send claude control response")?;
+            let response = match &req.request {
+                // The CLI reports some already-blocked tools without waiting for a decision.
+                ControlRequestPayload::CanUseTool(perm) if perm.non_blocking == Some(true) => {
+                    continue;
+                }
+                ControlRequestPayload::CanUseTool(perm) => permission_response(
+                    perm,
+                    &req.request_id,
+                    profile,
+                    step,
+                    phase,
+                    write_prefix,
+                    run_log,
+                )?,
+                ControlRequestPayload::ApplyFlagSettings(_) => {
+                    ControlResponse::error(&req.request_id, "Middleton does not apply CLI settings")
                 }
                 ControlRequestPayload::HookCallback(_)
                 | ControlRequestPayload::McpMessage(_)
                 | ControlRequestPayload::Initialize(_)
                 | ControlRequestPayload::Interrupt => {
-                    client
-                        .send_control_response(ControlResponse::success_empty(&req.request_id))
-                        .await
-                        .context("ack claude control request")?;
+                    ControlResponse::success_empty(&req.request_id)
                 }
-            }
+            };
+            client
+                .send_control_response(response)
+                .await
+                .context("send claude control response")?;
+            continue;
+        }
+
+        if matches!(&output, ClaudeOutput::ControlCancelRequest(_)) {
             continue;
         }
 
@@ -683,6 +689,10 @@ mod tests {
         )
     }
 
+    fn permission_request(tool: &str, input: serde_json::Value) -> ToolPermissionRequest {
+        serde_json::from_value(json!({"tool_name": tool, "input": input})).unwrap()
+    }
+
     fn permission_decision_label(response: &ControlResponse) -> &'static str {
         if response_allows(response) {
             "allow"
@@ -704,6 +714,52 @@ mod tests {
             .is_some_and(|behavior| behavior == "allow")
     }
 
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn control_notices_do_not_grant_or_log_permissions() {
+        use std::process::Stdio;
+        use std::time::Duration;
+
+        let dir = tempfile::tempdir().unwrap();
+        let artifacts = ArtifactPaths::with_timestamp(
+            dir.path(),
+            AgentKind::ClaudeCode,
+            "sonnet",
+            "20250602-1430",
+        );
+        let run_log = RunLog::open(&artifacts).unwrap();
+        let child = tokio::process::Command::new("sh")
+            .arg("-c")
+            .arg(include_str!("../tests/fixtures/claude-control.sh"))
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .kill_on_drop(true)
+            .spawn()
+            .unwrap();
+        let mut client = AsyncClient::new(child).unwrap();
+        let responses = tokio::time::timeout(
+            Duration::from_secs(5),
+            query_with_control_handling(
+                &mut client,
+                "review",
+                ReviewProfile::Documents,
+                StepKind::Plan,
+                "test",
+                &artifacts.rel_prefix,
+                &run_log,
+            ),
+        )
+        .await
+        .unwrap()
+        .unwrap();
+        client.shutdown().await.unwrap();
+
+        assert!(responses.last().unwrap().as_result().is_some());
+        let log = std::fs::read_to_string(run_log.path()).unwrap();
+        assert!(log.contains("target.md"));
+        assert_eq!(log.lines().count(), 1);
+    }
+
     #[test]
     fn parse_model_accepts_known_values() {
         assert_eq!(parse_model("opus"), "opus");
@@ -714,14 +770,7 @@ mod tests {
 
     #[test]
     fn plan_step_allows_exit_plan_mode() {
-        let perm = ToolPermissionRequest {
-            tool_name: "ExitPlanMode".to_string(),
-            input: json!({}),
-            permission_suggestions: vec![],
-            blocked_path: None,
-            decision_reason: None,
-            tool_use_id: None,
-        };
+        let perm = permission_request("ExitPlanMode", json!({}));
         let log = test_run_log();
         let response = permission_response(
             &perm,
@@ -738,14 +787,10 @@ mod tests {
 
     #[test]
     fn plan_step_denies_write() {
-        let perm = ToolPermissionRequest {
-            tool_name: "Write".to_string(),
-            input: json!({"file_path": "/repo/.middleton/opencode/kimi-k2-5/20250602-1430/DEPTH.md"}),
-            permission_suggestions: vec![],
-            blocked_path: None,
-            decision_reason: None,
-            tool_use_id: None,
-        };
+        let perm = permission_request(
+            "Write",
+            json!({"file_path": "/repo/.middleton/opencode/kimi-k2-5/20250602-1430/DEPTH.md"}),
+        );
         let log = test_run_log();
         let response = permission_response(
             &perm,
@@ -778,14 +823,7 @@ mod tests {
 
     #[test]
     fn plan_step_allows_web_search() {
-        let perm = ToolPermissionRequest {
-            tool_name: "WebSearch".to_string(),
-            input: json!({}),
-            permission_suggestions: vec![],
-            blocked_path: None,
-            decision_reason: None,
-            tool_use_id: None,
-        };
+        let perm = permission_request("WebSearch", json!({}));
         let log = test_run_log();
         let response = permission_response(
             &perm,
@@ -802,14 +840,7 @@ mod tests {
 
     #[test]
     fn documents_plan_denies_bash() {
-        let perm = ToolPermissionRequest {
-            tool_name: "Bash".to_string(),
-            input: json!({}),
-            permission_suggestions: vec![],
-            blocked_path: None,
-            decision_reason: None,
-            tool_use_id: None,
-        };
+        let perm = permission_request("Bash", json!({}));
         let log = test_run_log();
         let response = permission_response(
             &perm,
@@ -826,14 +857,7 @@ mod tests {
 
     #[test]
     fn build_step_denies_web_search() {
-        let perm = ToolPermissionRequest {
-            tool_name: "WebSearch".to_string(),
-            input: json!({}),
-            permission_suggestions: vec![],
-            blocked_path: None,
-            decision_reason: None,
-            tool_use_id: None,
-        };
+        let perm = permission_request("WebSearch", json!({}));
         let log = test_run_log();
         let response = permission_response(
             &perm,
@@ -850,14 +874,10 @@ mod tests {
 
     #[test]
     fn build_step_allows_middleton_write() {
-        let perm = ToolPermissionRequest {
-            tool_name: "Write".to_string(),
-            input: json!({"file_path": "/repo/.middleton/opencode/kimi-k2-5/20250602-1430/DEPTH.md"}),
-            permission_suggestions: vec![],
-            blocked_path: None,
-            decision_reason: None,
-            tool_use_id: None,
-        };
+        let perm = permission_request(
+            "Write",
+            json!({"file_path": "/repo/.middleton/opencode/kimi-k2-5/20250602-1430/DEPTH.md"}),
+        );
         let log = test_run_log();
         let response = permission_response(
             &perm,

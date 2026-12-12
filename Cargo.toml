@@ -19,7 +19,7 @@ tracing = "0.1"
 env_logger = "0.11"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 url = "2"
-claude-codes = { version = "2.1", default-features = false, features = ["async-client"] }
+claude-codes = { version = "=2.1.347", default-features = false, features = ["async-client"] }
 uuid = { version = "1", features = ["v4"] }
 codex-codes = { version = "0.163.6", default-features = false, features = ["async-client"] }
 regex = "1"
