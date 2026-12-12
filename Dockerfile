@@ -50,11 +50,11 @@ ENV PATH="/home/middleton/.local/bin:${PATH}"
 USER middleton
 
 # Codex CLI — releases: https://github.com/openai/codex/releases
-# Default CODEX_VERSION=0.135.0 → tag rust-v0.135.0
+# Default CODEX_VERSION=0.177.3 → tag rust-v0.177.3
 # Linux assets: codex-package-{x86_64,aarch64}-unknown-linux-musl.tar.gz
 FROM runtime-base AS codex-runtime
 
-ARG CODEX_VERSION=0.135.0
+ARG CODEX_VERSION=0.177.3
 ARG TARGETARCH
 
 USER middleton

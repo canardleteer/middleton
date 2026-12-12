@@ -766,7 +766,6 @@ mod tests {
     #[cfg(unix)]
     #[tokio::test]
     async fn retries_missing_report_without_relocking_client() {
-        use std::os::unix::fs::PermissionsExt;
         use std::time::Duration;
 
         use crate::agent::AgentKind;
@@ -776,15 +775,11 @@ mod tests {
         let artifacts =
             ArtifactPaths::with_timestamp(dir.path(), AgentKind::Codex, "test-model", "test-run");
         let run_log = Arc::new(RunLog::open(&artifacts).unwrap());
-        let script = dir.path().join("fake-codex");
-        std::fs::write(
-            &script,
-            include_str!("../tests/fixtures/codex-app-server.sh"),
-        )
-        .unwrap();
-        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o700)).unwrap();
-
-        let runtime = start_runtime(script.to_str().unwrap(), &artifacts.dir, Some("max"))
+        let executable = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/fixtures/codex-app-server.sh"
+        );
+        let runtime = start_runtime(executable, &artifacts.dir, Some("max"))
             .await
             .unwrap();
         let report = artifacts.join("DEPTH.md");
@@ -814,6 +809,19 @@ mod tests {
             std::fs::read_to_string(artifacts.join("turn-count")).unwrap(),
             "3\n"
         );
+        let approvals =
+            std::fs::read_to_string(artifacts.join("approval-responses.jsonl")).unwrap();
+        let decisions: Vec<_> = approvals
+            .lines()
+            .map(|response| {
+                let value: serde_json::Value = serde_json::from_str(response).unwrap();
+                value["result"]["decision"].as_str().unwrap().to_string()
+            })
+            .collect();
+        assert_eq!(decisions, ["decline", "accept", "decline"]);
+        let audit = std::fs::read_to_string(artifacts.join(crate::run_log::LOG_FILENAME)).unwrap();
+        assert_eq!(audit.lines().count(), 1);
+        assert!(audit.contains("step=build kind=approval"));
         let requests = std::fs::read_to_string(artifacts.join("turn-requests.jsonl")).unwrap();
         for request in requests.lines() {
             let request: serde_json::Value = serde_json::from_str(request).unwrap();
