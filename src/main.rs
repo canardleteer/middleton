@@ -297,7 +297,7 @@ async fn start_agent_runtime(target: &Path, cli: &Cli) -> Result<AgentRuntime> {
 async fn stop_agent_runtime(runtime: AgentRuntime) -> Result<()> {
     match runtime {
         AgentRuntime::OpenCode(runtime) => {
-            stop_runtime(runtime.server).await?;
+            stop_runtime(*runtime).await?;
             info!("OpenCode server stopped");
         }
         AgentRuntime::ClaudeCode(_) => {
@@ -521,15 +521,17 @@ async fn run_phase(
         AgentRuntime::OpenCode(runtime) => {
             let model = opencode_go_model(model);
             run_opencode_plan_build_phase(
-                &runtime.client,
-                phase,
+                runtime,
+                crate::session::Phase {
+                    name: phase,
+                    profile,
+                    artifacts,
+                    run_log: &run_log,
+                },
                 plan_prompt,
                 build_prompt,
                 &model,
-                profile,
-                write_prefix,
                 expected_outputs,
-                run_log,
             )
             .await
         }

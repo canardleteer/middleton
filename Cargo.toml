@@ -11,7 +11,7 @@ jiff = "1.1.1"
 clap = { version = "4", features = ["derive"] }
 # HTTPS/SSH cloning via libgit2 + OpenSSL; see [features] for vendored TLS.
 git2 = { version = "0.21", features = ["https", "ssh"] }
-opencode_rs = { version = "0.11.1", features = ["http", "sse", "server"] }
+opencode_rs = { version = "=0.13.5", features = ["http", "sse", "server"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["full"] }
@@ -23,6 +23,10 @@ claude-codes = { version = "=2.1.347", default-features = false, features = ["as
 uuid = { version = "1", features = ["v4"] }
 codex-codes = { version = "=0.169.32", default-features = false, features = ["async-client"] }
 regex = "1"
+eventsource-stream = "0.2.3"
+futures-util = "0.3"
+jsonc-parser = { version = "0.34.2", features = ["serde"] }
+reqwest = { version = "0.13", default-features = false, features = ["json", "query", "stream"] }
 
 [dev-dependencies]
 tempfile = "3"
