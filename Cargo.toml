@@ -7,7 +7,7 @@ authors = ["canardleteer"]
 
 [dependencies]
 anyhow = "1"
-chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+jiff = "1.1.1"
 clap = { version = "4", features = ["derive"] }
 # HTTPS/SSH cloning via libgit2 + OpenSSL; see [features] for vendored TLS.
 git2 = { version = "0.21", features = ["https", "ssh"] }

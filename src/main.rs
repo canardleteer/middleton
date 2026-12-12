@@ -24,6 +24,7 @@ use anyhow::{Context, Result, bail};
 use clap::Parser;
 use tracing::info;
 use tracing_subscriber::EnvFilter;
+use tracing_subscriber::fmt::{format::Writer, time::FormatTime};
 
 use crate::agent::{AgentKind, ReviewProfile};
 use crate::claude_agent::{
@@ -567,6 +568,14 @@ async fn run_phase(
     }
 }
 
+struct UtcTimer;
+
+impl FormatTime for UtcTimer {
+    fn format_time(&self, writer: &mut Writer<'_>) -> std::fmt::Result {
+        write!(writer, "{}", jiff::Timestamp::now())
+    }
+}
+
 fn init_logging(cli: &Cli) -> Result<()> {
     let filter = if std::env::var_os("RUST_LOG").is_some() {
         EnvFilter::from_default_env()
@@ -575,6 +584,7 @@ fn init_logging(cli: &Cli) -> Result<()> {
     };
 
     tracing_subscriber::fmt()
+        .with_timer(UtcTimer)
         .with_env_filter(filter)
         .try_init()
         .ok();
@@ -589,6 +599,15 @@ fn init_logging(cli: &Cli) -> Result<()> {
 mod tests {
     use super::*;
     use clap::{CommandFactory, error::ErrorKind};
+
+    #[test]
+    fn tracing_timer_outputs_utc_rfc3339() {
+        let mut output = String::new();
+        UtcTimer.format_time(&mut Writer::new(&mut output)).unwrap();
+        assert!(output.ends_with('Z'));
+        assert!(output.contains('T'));
+        assert!(output.parse::<jiff::Timestamp>().is_ok());
+    }
 
     #[test]
     fn cli_builds() {
