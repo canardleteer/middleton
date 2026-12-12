@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use chrono::Local;
+use jiff::ZonedDateTime;
 
 use crate::agent::AgentKind;
 
@@ -21,7 +21,7 @@ pub struct ArtifactPaths {
 
 impl ArtifactPaths {
     pub fn new(target: &Path, agent: AgentKind, model: &str) -> Self {
-        let timestamp = Local::now().format("%Y%m%d-%H%M").to_string();
+        let timestamp = ZonedDateTime::now().strftime("%Y%m%d-%H%M").to_string();
         Self::with_timestamp(target, agent, model, &timestamp)
     }
 
@@ -108,6 +108,15 @@ mod tests {
         assert_eq!(slugify("kimi-k2.5"), "kimi-k2-5");
         assert_eq!(slugify("sonnet"), "sonnet");
         assert_eq!(slugify("  GPT-5  "), "gpt-5");
+    }
+
+    #[test]
+    fn new_run_uses_local_minute() {
+        let before = ZonedDateTime::now().strftime("%Y%m%d-%H%M").to_string();
+        let paths = ArtifactPaths::new(Path::new("/repo"), AgentKind::OpenCode, "kimi-k2.5");
+        let after = ZonedDateTime::now().strftime("%Y%m%d-%H%M").to_string();
+        let minute = paths.rel_prefix.rsplit('/').next().unwrap();
+        assert!(minute == before || minute == after);
     }
 
     #[test]

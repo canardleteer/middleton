@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use anyhow::{Context, Result};
-use chrono::Utc;
+use jiff::Timestamp;
 use tracing::info;
 
 use crate::agent::{AgentKind, ReviewProfile};
@@ -70,7 +70,7 @@ impl RunLog {
 
     pub fn record_run_start(&self, options: &RunOptions) -> Result<()> {
         let target = canonical_display(&options.target);
-        let started_at = Utc::now();
+        let started_at = Timestamp::now();
         let block = format!(
             "\
 ================================================================================\n\
@@ -89,6 +89,7 @@ skip_pdf={skip_pdf}\n\
 skip_epub={skip_epub}\n\
 note_present={note_present}\n\
 ================================================================================\n",
+            started_at = started_at.strftime("%F %T%.f UTC"),
             input = options.input,
             agent = options.agent.label(),
             profile = options.profile.label(),
@@ -109,7 +110,7 @@ note_present={note_present}\n\
 
         info!(
             log = %self.path.display(),
-            started_at = %started_at.to_rfc3339(),
+            started_at = %started_at,
             target = %target,
             agent = options.agent.label(),
             profile = options.profile.label(),
@@ -120,7 +121,8 @@ note_present={note_present}\n\
     }
 
     pub fn record_confirmed(&self, action: ConfirmedAction<'_>) -> Result<()> {
-        let timestamp = Utc::now();
+        let now = Timestamp::now();
+        let timestamp = now.strftime("%F %T%.f UTC");
         let line = format!(
             "{timestamp} CONFIRMED agent={} phase={} step={} kind={} detail={}\n",
             action.agent, action.phase, action.step, action.kind, action.detail,
@@ -208,7 +210,18 @@ mod tests {
         .unwrap();
 
         let contents = fs::read_to_string(log.path()).unwrap();
-        assert!(contents.contains("RUN "));
+        let start = contents
+            .lines()
+            .find_map(|line| line.strip_prefix("RUN "))
+            .unwrap();
+        let confirmed = contents
+            .lines()
+            .find_map(|line| line.split_once(" CONFIRMED ").map(|(time, _)| time))
+            .unwrap();
+        for time in [start, confirmed] {
+            let time = time.strip_suffix(" UTC").unwrap();
+            assert!(format!("{time}Z").parse::<Timestamp>().is_ok());
+        }
         assert!(contents.contains("profile=documents"));
         assert!(contents.contains("reasoning_effort=max"));
         assert!(contents.contains("CONFIRMED"));
