@@ -10,7 +10,8 @@ step. Reports and audit logs live with session IDs under the reviewed target's
 
 - `src/main.rs`: clap arguments and runtime lifecycle; pipeline and exports.
 - `src/agent.rs`: backend names, review profiles, and shared permission policy.
-- `src/session.rs` and `src/opencode.rs`: OpenCode sessions and server setup.
+- `src/session.rs`, `src/opencode.rs`, and `src/opencode/`: shared OpenCode
+  phases, server setup, and 1.x and 2.x transports.
 - `src/claude_agent.rs` and `src/codex_agent.rs`: backend protocol handling,
   approvals, model selection, and report retries.
 - `src/prompts.rs`: phase prompts and repository/documents profile differences.

@@ -35,9 +35,9 @@ less live testing.
 
 - Rust toolchain (2024 edition; build with `cargo build --release`)
 - One agent backend:
-  - OpenCode (default): `opencode` on your `PATH` with OpenCode Go
-    authentication configured through `opencode auth login`. Middleton uses
-    the CLI's saved credentials; `OPENCODE_API_KEY` is an optional alternative.
+  - OpenCode (default): `opencode` 1.x or 2.5.1+ within the 2.x series on
+    your `PATH`. Configure OpenCode Go through `opencode auth login` or
+    provide `OPENCODE_API_KEY`.
   - Claude: `claude` on your `PATH` with authentication configured
   - Codex: `codex` on your `PATH` with Codex authentication configured
 - PDF export (optional; `--skip-pdf` to skip): pandoc and xelatex
@@ -161,7 +161,7 @@ docker build --target claude-runtime -t middleton:claude .
 ```
 
 Overridable build args include `RUST_VERSION` (default `1.96.0`),
-`DEBIAN_VERSION` (default `trixie`), `OPENCODE_VERSION` (default `v1.15.12`),
+`DEBIAN_VERSION` (default `trixie`), `OPENCODE_VERSION` (default `v2.5.1`),
 `CODEX_VERSION` (default `0.177.3`), and `CLAUDE_VERSION` (default `2.1.346`).
 
 ### Compose
@@ -185,7 +185,7 @@ shell environment) when running `docker compose build`:
 |----------|---------|---------|
 | `RUST_VERSION` | `1.96.0` | all services |
 | `DEBIAN_VERSION` | `trixie` | all services |
-| `OPENCODE_VERSION` | `v1.15.12` | `middleton-opencode` |
+| `OPENCODE_VERSION` | `v2.5.1` | `middleton-opencode` |
 | `CODEX_VERSION` | `0.177.3` | `middleton-codex` |
 | `CLAUDE_VERSION` | `2.1.346` | `middleton-claude` |
 
@@ -326,6 +326,10 @@ See the [official app-server documentation](https://developers.openai.com/codex/
 for the underlying protocol.
 
 ### OpenCode
+
+Middleton selects the transport from `opencode --version`. OpenCode 1.x uses
+the legacy session API. OpenCode 2.5.1 and later 2.x releases use a private
+stdio-managed server with a temporary password.
 
 Middleton uses the OpenCode Go provider (`opencode-go`). Pass a catalog
 model id to `--model` (default `kimi-k2.5`), optionally prefixed with

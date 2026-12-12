@@ -95,10 +95,10 @@ ENTRYPOINT ["middleton"]
 CMD ["--help"]
 
 # OpenCode — releases: https://github.com/anomalyco/opencode/releases
-# Default OPENCODE_VERSION=v1.15.12
+# Default OPENCODE_VERSION=v2.5.1
 FROM runtime-base AS opencode-runtime
 
-ARG OPENCODE_VERSION=v1.15.12
+ARG OPENCODE_VERSION=v2.5.1
 ARG TARGETARCH
 
 USER middleton
@@ -109,9 +109,12 @@ RUN set -eux; \
         *) echo "unsupported TARGETARCH: ${TARGETARCH}" >&2; exit 1 ;; \
     esac; \
     mkdir -p /home/middleton/.local/bin; \
-    curl -fsSL \
+    archive="$(mktemp)"; \
+    curl -fsSL --retry 3 \
         "https://github.com/anomalyco/opencode/releases/download/${OPENCODE_VERSION}/${OPENCODE_ASSET}" \
-        | tar -xzf - -C /home/middleton/.local/bin opencode; \
+        -o "${archive}"; \
+    tar -xzf "${archive}" -C /home/middleton/.local/bin opencode; \
+    rm -f "${archive}"; \
     opencode --version
 
 ENTRYPOINT ["middleton"]
