@@ -43,8 +43,8 @@ Run `cargo fmt --all` to apply formatting. For Markdown changes, also run:
 rumdl check README.md AGENTS.md
 ```
 
-CI pins rumdl to `0.2.62`. When changing dependencies, also run
-`cargo audit --deny warnings` with cargo-audit `0.22.1`. The dependency audit
+CI pins rumdl to `0.4.2`. When changing dependencies, also run
+`cargo audit --deny warnings` with cargo-audit `0.23.0`. The dependency audit
 workflow refreshes advisories and runs on dependency changes and weekly.
 The Rust workflow checks the compiler version read from `Dockerfile` as well
 as stable Rust on Linux and macOS.

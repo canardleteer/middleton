@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-ARG RUST_VERSION=1.96.0
+ARG RUST_VERSION=1.100.1
 ARG DEBIAN_VERSION=trixie
 
 FROM rust:${RUST_VERSION}-${DEBIAN_VERSION} AS builder
@@ -15,7 +15,7 @@ RUN apt-get update \
 
 WORKDIR /build
 COPY . .
-RUN cargo build --release
+RUN cargo build --locked --release
 
 ARG DEBIAN_VERSION=trixie
 FROM debian:${DEBIAN_VERSION}-slim AS runtime-base

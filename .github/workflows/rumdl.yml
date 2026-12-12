@@ -26,13 +26,14 @@ jobs:
     timeout-minutes: 10
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           submodules: true
 
       # Pin the action and CLI independently; the action defaults to latest.
       # https://github.com/rvben/rumdl#cicd-integration
-      - uses: rvben/rumdl@v0.2.62
+      - uses: rvben/rumdl@237760b9734bb27a55594226f9a5aa91eeb33d90 # v0.4.2
         with:
-          version: "0.2.62"
+          version: "0.4.2"
           config: .rumdl.toml

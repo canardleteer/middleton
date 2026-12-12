@@ -33,13 +33,15 @@ suit the material you are reviewing.
 OpenCode is the default and best-tested backend. Codex and Claude Code have
 less live testing.
 
-- Rust toolchain (2024 edition; build with `cargo build --release`)
+- Rust toolchain (2024 edition; build with `cargo build --locked --release`)
+
 - One agent backend:
   - OpenCode (default): `opencode` 1.x or 2.5.1+ within the 2.x series on
     your `PATH`. Configure OpenCode Go through `opencode auth login` or
     provide `OPENCODE_API_KEY`.
   - Claude: `claude` on your `PATH` with authentication configured
   - Codex: `codex` on your `PATH` with Codex authentication configured
+
 - PDF export (optional; `--skip-pdf` to skip): pandoc and xelatex
   (falls back to pdflatex). Body text uses DejaVu Sans for broad symbol
   coverage in agent-generated prose. On Ubuntu:
@@ -50,6 +52,7 @@ less live testing.
   ```
 
   Debian: see [`Dockerfile`](Dockerfile) (`runtime-base` apt/CTAN setup).
+
 - eBook export (EPUB3) (optional; `--skip-epub` to skip): pandoc only (no
   TeX). `fonts-dejavu` is recommended so embedded typography matches the
   styled export. Independent of PDF — you can export EPUB without installing
@@ -129,7 +132,7 @@ cross-document structure/coherence in `documents` mode.
 ## Install
 
 ```bash
-cargo build --release
+cargo build --locked --release
 ```
 
 The binary is written to `target/release/middleton`.
@@ -160,7 +163,7 @@ docker build --target codex-runtime -t middleton:codex .
 docker build --target claude-runtime -t middleton:claude .
 ```
 
-Overridable build args include `RUST_VERSION` (default `1.96.0`),
+Overridable build args include `RUST_VERSION` (default `1.100.1`),
 `DEBIAN_VERSION` (default `trixie`), `OPENCODE_VERSION` (default `v2.5.1`),
 `CODEX_VERSION` (default `0.177.3`), and `CLAUDE_VERSION` (default `2.1.346`).
 
@@ -183,7 +186,7 @@ shell environment) when running `docker compose build`:
 
 | Variable | Default | Used by |
 |----------|---------|---------|
-| `RUST_VERSION` | `1.96.0` | all services |
+| `RUST_VERSION` | `1.100.1` | all services |
 | `DEBIAN_VERSION` | `trixie` | all services |
 | `OPENCODE_VERSION` | `v2.5.1` | `middleton-opencode` |
 | `CODEX_VERSION` | `0.177.3` | `middleton-codex` |
@@ -431,9 +434,9 @@ are ignored by Git.
 
 CI checks formatting and runs Clippy. Tests run on Linux and macOS, with a
 separate check for the Rust version configured in `Dockerfile`.
-Markdown linting pins rumdl to `0.2.62`.
+Markdown linting pins rumdl to `0.4.2`.
 The dependency audit runs on dependency changes and every Monday using
-cargo-audit `0.22.1`, fetching current RustSec advisories. To run it locally:
+cargo-audit `0.23.0`, fetching current RustSec advisories. To run it locally:
 
 ```bash
 cargo audit --deny warnings
