@@ -162,7 +162,7 @@ docker build --target claude-runtime -t middleton:claude .
 
 Overridable build args include `RUST_VERSION` (default `1.96.0`),
 `DEBIAN_VERSION` (default `trixie`), `OPENCODE_VERSION` (default `v1.15.12`),
-`CODEX_VERSION` (default `0.135.0`), and `CLAUDE_VERSION` (default `2.1.346`).
+`CODEX_VERSION` (default `0.177.3`), and `CLAUDE_VERSION` (default `2.1.346`).
 
 ### Compose
 
@@ -186,7 +186,7 @@ shell environment) when running `docker compose build`:
 | `RUST_VERSION` | `1.96.0` | all services |
 | `DEBIAN_VERSION` | `trixie` | all services |
 | `OPENCODE_VERSION` | `v1.15.12` | `middleton-opencode` |
-| `CODEX_VERSION` | `0.135.0` | `middleton-codex` |
+| `CODEX_VERSION` | `0.177.3` | `middleton-codex` |
 | `CLAUDE_VERSION` | `2.1.346` | `middleton-claude` |
 
 Token files (git-ignored):
