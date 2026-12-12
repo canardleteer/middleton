@@ -79,10 +79,10 @@ ENTRYPOINT ["middleton"]
 CMD ["--help"]
 
 # Claude Code — install & version pinning: https://code.claude.com/docs/en/setup
-# Default CLAUDE_VERSION=stable; override with a semver (e.g. 2.1.89)
+# Default CLAUDE_VERSION=2.1.346
 FROM runtime-base AS claude-runtime
 
-ARG CLAUDE_VERSION=stable
+ARG CLAUDE_VERSION=2.1.346
 
 USER middleton
 RUN curl -fsSL https://claude.ai/install.sh | bash -s "${CLAUDE_VERSION}" \
