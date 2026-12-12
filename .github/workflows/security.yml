@@ -4,10 +4,12 @@ on:
   push:
     paths:
       - "Cargo.*"
+      - ".cargo/audit.toml"
       - ".github/workflows/security.yml"
   pull_request:
     paths:
       - "Cargo.*"
+      - ".cargo/audit.toml"
       - ".github/workflows/security.yml"
   schedule:
     - cron: "23 9 * * 1"

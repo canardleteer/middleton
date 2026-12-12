@@ -1,0 +1,4 @@
+[advisories]
+# The OpenCode and Claude SDKs still depend on chrono. Remove this exception
+# when neither SDK pulls it in. The advisory reports a lack of maintenance.
+ignore = ["RUSTSEC-2026-0543"]
